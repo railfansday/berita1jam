@@ -33,6 +33,692 @@ footer{text-align:center;color:#64748b;font-size:14px;padding:30px 0;border-top:
 <header><h1>News Portal Indonesia</h1></header>
 <nav><a href="index.html">🏠 All News</a><a href="technology.html">📰 Technology</a><a href="business.html" class="active">📰 Business</a><a href="sports.html">📰 Sports</a><a href="entertainment.html">📰 Entertainment</a><a href="health.html">📰 Health</a><a href="science.html">📰 Science</a><a href="politics.html">📰 Politics</a><a href="world.html">📰 World</a><a href="travel.html">📰 Travel</a><a href="food.html">📰 Food</a><a href="automotive.html">📰 Automotive</a><a href="education.html">📰 Education</a><a href="lifestyle.html">📰 Lifestyle</a><a href="other.html">📰 Other</a></nav>
 <h1 style="color:#1e293b;border-left:5px solid #2563eb;padding-left:15px;margin-bottom:30px;">Business - News Portal Indonesia</h1>
+<article class="article-card" id="artikel-11877">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Beyond the chat window: Calling Gemini Enterprise agents with A2A", "image": ["https://storage.googleapis.com/gweb-developer-goog-blog-assets/images/meta-social-1200x630.2e16d0ba.fill-1200x600.png"], "datePublished": "2026-12-18T06:16:00.818866", "dateModified": "2026-12-18T06:16:00.818866", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11877"}</script>
+    <h2>Beyond the chat window: Calling Gemini Enterprise agents with A2A</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://developers.googleblog.com/beyond-the-chat-window-calling-gemini-enterprise-agents-with-a2a/" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/images/meta-social-1200x630.2e16d0ba.fill-1200x600.png" alt="Beyond the chat window: Calling Gemini Enterprise agents with A2A" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/images/meta-social-1200x630.2e16d0ba.fill-1200x600.png" alt="Beyond the chat window: Calling Gemini Enterprise agents with A2A" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Publishing a custom Agent Development Kit (ADK) agent to Gemini Enterprise gives employees an immediate, governed place to chat with it in the web app.</p>
+<p>Right after launch, almost every engineering team hears the same next request from the business: "Can our other apps call this agent too?"</p>
+<p>Teams don't want to deploy and maintain a duplicate copy of the agent just for API callers. At the same time, calling the underlying runtime directly bypasses the per-agent sharing controls, centralized visibility, and governance you configured in Gemini Enterprise.</p>
+<p>In this guide, you'll see how Gemini Enterprise and the open Agent2Agent (A2A) protocol solve this without writing standalone A2A server code or giving up per-agent access control. You'll learn when to pick the managed A2A proxy versus v1 streamAssist, configure least-privilege Identity and Access Management (IAM), and invoke your registered agent using runnable curl, Python, and ADK code, or jump straight to the official A2A endpoint guide.</p>
+<p>The Agent2Agent (A2A) protocol gives applications and multi-agent systems a standard way to exchange structured messages over HTTPS. Many developers assume adopting A2A means wrapping their Python ADK agent inside a standalone A2A server, managing an AgentCard endpoint, and deploying another service.</p>
+<p>Custom agents registered in Gemini Enterprise (including ADK agents hosted on Agent Runtime on Gemini Enterprise Agent Platform, remote A2A agents, and Dialogflow agents) and Workflow Builder chat agents (lowCodeAgentDefinition) are A2A-compatible by default. Gemini Enterprise automatically exposes a managed A2A proxy speaking A2A protocol version 0.3.0 over HTTP+JSON under the /v1 path prefix in front of each registered agent (figure 1).</p>
+<p>Without modifying your agent code, Gemini Enterprise exposes three HTTP+JSON endpoints covered in this guide under discoveryengine.googleapis.com (or LOCATION-discoveryengine.googleapis.com for us and eu apps):</p>
+<p>Developers building on Gemini Enterprise often start with the v1 streamAssist API and pass a target agent ID inside agentsSpec. That works well for Google-managed agents and native Workflow Builder workflows, but custom agents behave differently in v1 streamAssist.</p>
+<p>When a headless caller sends a v1 streamAssist request targeting a registered custom ADK, A2A, or Dialogflow agent, the interactive assistant planner pauses at the initial agent hand-off and returns HTTP 200 with "Confirmation is required to execute the agent." Because a headless webhook or B2B job has no user to click a confirmation button in the Gemini Enterprise web UI, the call stops before your agent code runs (figure 2).</p>
+<p>Because the managed A2A proxy forwards responses directly from your agent instead of passing them through an assistant synthesis layer, strict Markdown tables, policy codes, and machine-readable JSON return verbatim on both message:send and message:stream. Per-agent sharing controls configured in Gemini Enterprise also apply at this front door, returning HTTP 403 Permission Denied for unshared restricted agents.</p>
+<p>Use the following decision matrix to choose the right generally available (GA) endpoint for each agent type:</p>
+<p>Set up least-privilege IAM so callers can invoke only the agents shared with them:</p>
+<p>Build A2A_ENDPOINT_URL using your LOCATION, PROJECT_ID, ENGINE_ID, and AGENT_ID (or core_assistant):</p>
+<p>Send a POST request to A2A_ENDPOINT_URL/v1/message:send using the A2A 0.3.0 HTTP+JSON schema:</p>
+<p>This google-auth client builds the URL directly, skips /v1/card, and handles both message and task responses:</p>
+<p>(Optional, admins or owners only): Fetch the auto-generated AgentCard with GET A2A_ENDPOINT_URL/v1/card.</p>
+<p>If your agent is in Agent Registry, another ADK orchestrator can attach it as a remote sub-agent (pip install "google-adk[a2a]>=1.29.0"):</p>
+<p>Keep four subtle protocol and runtime behaviors in mind before going to production:</p>
+<p>Registering a custom ADK, A2A, or Dialogflow agent (or publishing a Workflow Builder chat agent) in Gemini Enterprise doesn't lock it inside a chat tab. It gives your organization a built-in, governed A2A 0.3.0 (HTTP+JSON) API ready for ServiceNow, Slack, custom portals, and multi-agent orchestrators.</p>
+<p>Run Gemma 4 faster on desktop with new LiteRT accelerators</p>
+<p>Evaluating sandbox agents with Harbor on Gemini platform</p>
+<p>Announcing ADK for Java 2.0: Graph-Based Workflows for Production JVM Agents</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://developers.googleblog.com/beyond-the-chat-window-calling-gemini-enterprise-agents-with-a2a/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11856">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Personal Investments • Re: Roth IRA Cash in FDRXX vs. SPAXX", "image": [], "datePublished": "2026-12-18T06:09:25", "dateModified": "2026-12-18T06:09:25", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11856"}</script>
+    <h2>Personal Investments • Re: Roth IRA Cash in FDRXX vs. SPAXX</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8921563#p8921563" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        
+        
+            
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p><blockquote class="uncited"><div><div class="imcger-quote"><div class="imcger-quote-text"><div>I recently contributed cash into Fidelity Roth IRA account. Plan on investing it within 2-4 months period. Meanwhile, should I select FDRXX (Fidelity Government Cash Reserves) or SPAXX (Fidelity Government Money Market Fund) as my Roth IRA's core position?</div><div class="imcger-quote-shadow"></div></div><div class="imcger-quote-togglebutton"></div></div></div></blockquote>Why are you delaying investing the funds? <br /><br />Unless you’re waiting out a TLH period (which is only 31 days from when you’d sold at a loss), this is the more important question.<p>Statistics: Posted by <a href="https://www.bogleheads.org/forum/memberlist.php?mode=viewprofile&amp;u=39086">bayview</a> — Fri Dec 18, 2026 12:09 am</p><hr /></p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8921563#p8921563" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11811">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "CD sales are surging — here's why Gen Z are driving a physical music revival", "image": ["https://image.cnbcfm.com/api/v1/image/108569208-1797002583703-Screenshot_162.png?v=1797434251&w=1920&h=1080"], "datePublished": "2026-12-18T06:00:02+0000", "dateModified": "2026-12-18T06:00:02+0000", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11811"}</script>
+    <h2>CD sales are surging — here&#x27;s why Gen Z are driving a physical music revival</h2>
+    <div class="article-meta">
+        📅 2026-12-18 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.cnbc.com/2026/12/18/cd-sales-us-physical-music-revival.html" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://image.cnbcfm.com/api/v1/image/108569208-1797002583703-Screenshot_162.png?v=1797434251&amp;w=1920&amp;h=1080" alt="CD sales are surging — here&#x27;s why Gen Z are driving a physical music revival" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://image.cnbcfm.com/api/v1/image/108569208-1797002583703-Screenshot_162.png?v=1797434251&w=1920&h=1080" alt="CD sales are surging — here's why Gen Z are driving a physical music revival" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>CD sales have soared in 2026, with the comeback driven by surprising popularity among younger customers as physical music formats grip a generation fatigued by streaming apps and social media.</p>
+<p>U.S. CD Sales surged 16% year-on-year to 16.3 million units in the first half of 2026, according to entertainment analytics company Luminate's midyear report published in July. It found that roughly half of Gen Z buyers cited nostalgia as directly influencing their CD purchases.</p>
+<p>Searches for CD players jumped 96% month-on-month on John Lewis' website, the British retail giant reported in August, citing Gen Z's nostalgia for the Y2K era and a desire to disconnect from being online.</p>
+<p>"There was a time, maybe 10, 15 years ago, when it was difficult to predict whether physical formats were actually even going to survive," Mark Burgess, owner of London-based record-store chain Flashback Records, told CNBC in an October interview.</p>
+<p>"Recently, we've been seeing an upsurge in CDs, and particularly in the sort of demographic 20 to 30," Burgess said.</p>
+<p>The store's customer base has broadened significantly over the last five years, he added, both in age and gender demographics.</p>
+<p>"It's not just men of a certain age...what we used to call the 50 quid man, who'd come in and spend 50 quid on vinyl every Saturday. It's people from all across the spectrum... it's become such a part of contemporary culture," he added.</p>
+<p>Burgess noted that CDs are cheaper to buy than vinyl. "A brand-new CD will probably cost about just over a third of the cost of a brand-new vinyl of the same music, effectively."</p>
+<p>Gen Z grew up on convenient music streaming services like Spotify and Apple Music. The apps hold substantial influence over what artists and songs listeners are exposed to.</p>
+<p>"[Young people have] recognized that, particularly on streaming services, there's this sort of slow creep where fewer and fewer things become available, and it gets more and more expensive," Burgess said.</p>
+<p>He explained that part of the physical music revival comes down to ownership. "No one can suddenly start charging you a fiver every time you want to listen to it. No one can suddenly take it down, so you can't listen to it at all. I think Gen Z have a greater mistrust of the streaming services."</p>
+<p>Musicians can also earn a larger share of profits from listeners who buy physical products than from streaming apps, which take a slice of the revenue, according to Key Production Group CEO Karen Emmanuel.</p>
+<p>"From a lot of conversations that I've had, people realize that physical sales, the money that goes back to the artist, are an awful lot more than streaming, and so, if you want to support somebody, buying something physical is better than streaming it all the time, or just seeing it on social media," Emmanuel told CNBC.</p>
+<p>A growing number of younger adults have been quitting social media in 2026, accusing the platforms of contributing to greater loneliness and mental health harms.</p>
+<p>And 71% of Gen Z and 75% of millennials said they're choosing to listen to physical music to help reduce their screen time, according to a 2025 survey from Key Production Group.</p>
+<p>Young people previously told CNBC that they're planning to swap their smartphones for flip phones, visit record stores to start building a physical music collection, engage in analog hobbies such as knitting, and connect with their friends in person.</p>
+<p>"You can show off a Spotify playlist up to a point, but it's not the same as someone coming around to your house and you showing them your vinyl collection or your CD collection because it's a bit like a library," Burgess said.</p>
+<p>"It's a window into your soul in a sense, in a way that you can't really display that effectively on a streaming platform," he added.</p>
+<p>Got a confidential news tip? We want to hear from you.</p>
+<p>Sign up for free newsletters and get more CNBC delivered to your inbox</p>
+<p>Get this delivered to your inbox, and more info about our products and services.</p>
+<p>Data is a real-time snapshot *Data is delayed at least 15 minutes.
+      Global Business and Financial News, Stock Quotes, and Market Data
+      and Analysis.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.cnbc.com/2026/12/18/cd-sales-us-physical-music-revival.html" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11813">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Asian markets mixed after BOJ hikes rate to 1.5%; U.S. futures dip on Micron outlook", "image": ["https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2260474979/image_2260474979.jpg?io=getty-c-og"], "datePublished": "2026-12-18T05:58:18.000Z", "dateModified": "2026-12-18T05:58:18.000Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11813"}</script>
+    <h2>Asian markets mixed after BOJ hikes rate to 1.5%; U.S. futures dip on Micron outlook</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://seekingalpha.com/news/4684188-asian-markets-mixed-after-boj-hikes-rate-to-15-us-futures-dip-on-micron-outlook?utm_source=feed_news_all&amp;utm_medium=referral&amp;feed_item_type=news" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2260474979/image_2260474979.jpg?io=getty-c-og" alt="Asian markets mixed after BOJ hikes rate to 1.5%; U.S. futures dip on Micron outlook" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2260474979/image_2260474979.jpg?io=getty-c-og" alt="Asian markets mixed after BOJ hikes rate to 1.5%; U.S. futures dip on Micron outlook" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Asian equities traded mixed on Friday following the Bank of Japan's rate hike and Japan's accelerating inflation print, while U.S. stock futures slipped after Micron Technology's disappointing revenue outlook tempered overnight Wall Street gains.</p>
+<p>Scan the QR code to download the mobile app.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://seekingalpha.com/news/4684188-asian-markets-mixed-after-boj-hikes-rate-to-15-us-futures-dip-on-micron-outlook?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11809">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Does former Raiders QB Derek Carr have future as a coach? What to know", "image": ["https://s.yimg.com/lo/mysterio/api/be64371f834a4d538665dfc01323528dd20ed763a07f3994af81ecc2c7e386df/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F250a5a15a6c67b19d696efb8ef1b1a5c.jpg"], "datePublished": "2026-12-18T05:57:10", "dateModified": "2026-12-18T05:57:10", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11809"}</script>
+    <h2>Does former Raiders QB Derek Carr have future as a coach? What to know</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://sports.yahoo.com/high-school-sports/articles/does-former-raiders-qb-derek-055710996.html" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://s.yimg.com/lo/mysterio/api/be64371f834a4d538665dfc01323528dd20ed763a07f3994af81ecc2c7e386df/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F250a5a15a6c67b19d696efb8ef1b1a5c.jpg" alt="Does former Raiders QB Derek Carr have future as a coach? What to know" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://s.yimg.com/lo/mysterio/api/be64371f834a4d538665dfc01323528dd20ed763a07f3994af81ecc2c7e386df/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F250a5a15a6c67b19d696efb8ef1b1a5c.jpg" alt="Does former Raiders QB Derek Carr have future as a coach? What to know" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Former NFL quarterback Derek Carr might have retired from playing football but he's never really stepped away from the game.</p>
+<p>Since his retirement in 2025, Carr has still found ways to stick around football − whether it's as a special advisor to UCLA head coach Bob Chesney, or through film breakdown on his podcast, "Home Grown with David & Derek Carr."</p>
+<p>His next venture could come in coaching. Multiple reports have connected Carr to the coaching job at Clovis North High School in Clovis, California.</p>
+<p>Clovis Unified School District spokesperson Kelly Avants could not reveal "who is and isn't applying for the job" but told USA TODAY Sports that an official announcement about the position is expected to come Friday afternoon.</p>
+<p>"We have an opening for a coach at our Clovis North High School," Avants told USA TODAY Sports in a Thursday phone call. "We anticipate that the interviews will be concluded (Friday)."</p>
+<p>Week 3: Denver Broncos cheerleaders perform during the "Sunday Night Football" game against the Los Angeles Rams at Empower Field at Mile High.</p>
+<p>Week 3: The Maracanã Stadium gets set to host the International Series game between the Baltimore Ravens and Dallas Cowboys in Rio de Janeiro, Brazil.</p>
+<p>Week 3: Corgi dog competitions take place during halftime of the game between the Detroit Lions and New York Jets at Ford Field.</p>
+<p>Week 3: A fan looks on during warmups prior to the game between the Cleveland Browns and Carolina Panthers at Huntington Bank Field in Cleveland, Ohio.</p>
+<p>Week 2: Singer Taylor Swift watches the game between the Indianapolis Colts and Kansas City Chiefs at Arrowhead Stadium.</p>
+<p>Week 2: The Canadian and U.S. anthems are sung during a pregame ceremony before the "Thursday Night Football" game between Detroit Lions and Buffalo Bills at new Highmark Stadium.</p>
+<p>Week 1: Singer Taylor Swift and actor Tom Cruise attend the "Monday Night Football" game between the Kansas City Chiefs and Denver Broncos at Arrowhead Stadium.</p>
+<p>Week 1: Fans arrive ahead of the NFL game between the Los Angeles Rams and San Francisco 49ers at the Melbourne Cricket Ground (in Melbourne, Australia. The 49ers won the first NFL game played in Australia, 27-7.</p>
+<p>Week 1: Kim Thayil of Soundgarden and Mike McCready of Pearl Jam perform during halftime of the 2026 NFL Kickoff Game between the Seattle Seahawks and New England Patriots at Lumen Field.</p>
+<p>Week 3: Denver Broncos cheerleaders perform during the "Sunday Night Football" game against the Los Angeles Rams at Empower Field at Mile High.</p>
+<p>Week 3: The Maracanã Stadium gets set to host the International Series game between the Baltimore Ravens and Dallas Cowboys in Rio de Janeiro, Brazil.</p>
+<p>Week 3: Corgi dog competitions take place during halftime of the game between the Detroit Lions and New York Jets at Ford Field.</p>
+<p>Week 3: A fan looks on during warmups prior to the game between the Cleveland Browns and Carolina Panthers at Huntington Bank Field in Cleveland, Ohio.</p>
+<p>Week 2: Singer Taylor Swift watches the game between the Indianapolis Colts and Kansas City Chiefs at Arrowhead Stadium.</p>
+<p>Week 2: The Canadian and U.S. anthems are sung during a pregame ceremony before the "Thursday Night Football" game between Detroit Lions and Buffalo Bills at new Highmark Stadium.</p>
+<p>Week 1: Singer Taylor Swift and actor Tom Cruise attend the "Monday Night Football" game between the Kansas City Chiefs and Denver Broncos at Arrowhead Stadium.</p>
+<p>Week 1: Fans arrive ahead of the NFL game between the Los Angeles Rams and San Francisco 49ers at the Melbourne Cricket Ground (in Melbourne, Australia. The 49ers won the first NFL game played in Australia, 27-7.</p>
+<p>Week 1: Kim Thayil of Soundgarden and Mike McCready of Pearl Jam perform during halftime of the 2026 NFL Kickoff Game between the Seattle Seahawks and New England Patriots at Lumen Field.</p>
+<p>Clovis North is in search of a football coach after firing Colby Hunter after two seasons. He ended with a 9-13 record, including a 3-8 mark in 2026.</p>
+<p>In the past, Carr has openly expressed his desire to become a football coach. He sees it as an opportunity to give back and have an impact on the younger generation of football players.</p>
+<p>"You just want to help others be able to achieve and change their lives," Carr told FOX26 during a November interview. "That's where it really started. I'm gaining all this (knowledge). Someday, I can't wait to obviously give it to my kids, but also give it to the next generation and help them be even better than I was."</p>
+<p>Carr is the Raiders' all-time passing leader. He was selected by the Raiders out of Fresno State in the second round (36th overall) of the 2014 NFL Draft. He played 11 NFL seasons with the Raiders (nine years) and New Orleans (two seasons) before his 2025 retirement.</p>
+<p>Carr finished with 41,245 passing yards, 257 touchdowns and made four Pro Bowl teams.</p>
+<p>This article originally appeared on USA TODAY: Does former Raiders QB Derek Carr have future as a coach? What to know</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://sports.yahoo.com/high-school-sports/articles/does-former-raiders-qb-derek-055710996.html" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11862">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "JPMorgan, BofA to help finance $21 billion Japan-backed US chip project", "image": [], "datePublished": "2026-12-18T05:48:22", "dateModified": "2026-12-18T05:48:22", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11862"}</script>
+    <h2>JPMorgan, BofA to help finance $21 billion Japan-backed US chip project</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.investing.com/news/economy-news/jpmorgan-bofa-to-help-finance-21-billion-japanbacked-us-chip-project-5094279" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        
+        
+            
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Konten tidak tersedia.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.investing.com/news/economy-news/jpmorgan-bofa-to-help-finance-21-billion-japanbacked-us-chip-project-5094279" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11816">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Japan’s November inflation climbs to 2.5%, core CPI matches 2.6% forecast", "image": ["https://static.seekingalpha.com/cdn/s3/uploads/getty_images/694662236/image_694662236.jpg?io=getty-c-og"], "datePublished": "2026-12-18T05:40:41.000Z", "dateModified": "2026-12-18T05:40:41.000Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11816"}</script>
+    <h2>Japan’s November inflation climbs to 2.5%, core CPI matches 2.6% forecast</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://seekingalpha.com/news/4684198-japans-november-inflation-climbs-to-25-core-cpi-matches-26-forecast?utm_source=feed_news_all&amp;utm_medium=referral&amp;feed_item_type=news" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/694662236/image_694662236.jpg?io=getty-c-og" alt="Japan’s November inflation climbs to 2.5%, core CPI matches 2.6% forecast" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/694662236/image_694662236.jpg?io=getty-c-og" alt="Japan’s November inflation climbs to 2.5%, core CPI matches 2.6% forecast" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Japan's annual inflation rate accelerated to 2.5% in November 2026, up from 2.3% in October, marking its highest reading since November 2025.</p>
+<p>Core inflation, excluding fresh food, climbed to 2.6% from 2.2% in October, matching market forecasts and staying above the Bank of Japanâs 2% target</p>
+<p>Scan the QR code to download the mobile app.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://seekingalpha.com/news/4684198-japans-november-inflation-climbs-to-25-core-cpi-matches-26-forecast?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11869">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Canadian Bank Earnings Q4 2026: 6 Dividend Raises And 1 Warning", "image": ["https://static.seekingalpha.com/cdn/s3/uploads/getty_images/1267532973/image_1267532973.jpg?io=getty-c-og"], "datePublished": "2026-12-18T05:30:00.000Z", "dateModified": "2026-12-18T05:30:00.000Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11869"}</script>
+    <h2>Canadian Bank Earnings Q4 2026: 6 Dividend Raises And 1 Warning</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://seekingalpha.com/article/4978876-canadian-bank-earnings-q4-2026-6-dividend-raises-1-warning?source=feed_all_articles" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/1267532973/image_1267532973.jpg?io=getty-c-og" alt="Canadian Bank Earnings Q4 2026: 6 Dividend Raises And 1 Warning" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/1267532973/image_1267532973.jpg?io=getty-c-og" alt="Canadian Bank Earnings Q4 2026: 6 Dividend Raises And 1 Warning" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Its payout ratio is still about 48%, and the stock yields more than 3%. Itâs pretty rare that you see double-digit dividend growth with a decent yield. Put that one in</p>
+<p>Scan the QR code to download the mobile app.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://seekingalpha.com/article/4978876-canadian-bank-earnings-q4-2026-6-dividend-raises-1-warning?source=feed_all_articles" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11859">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Personal Finance (Not Investing) • Re: TurboTax 2026 - best time (for me) to buy?", "image": [], "datePublished": "2026-12-18T05:24:03", "dateModified": "2026-12-18T05:24:03", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11859"}</script>
+    <h2>Personal Finance (Not Investing) • Re: TurboTax 2026 - best time (for me) to buy?</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8921560#p8921560" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        
+        
+            
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p><blockquote class="uncited"><div><div class="imcger-quote"><div class="imcger-quote-text"><div>Different status. I’m still labeled Private Client Group, my wife is Premium Services, I think. I expect I’ll be dropped to Premium Services eventually. I started out with one of Fidelity’s many VPs assigned to me, then someone without such a lofty title, and earlier this year got a message that I’m assigned to a “team” or something like that. The one time I phoned after being demoted to the team, someone still picked up almost immediately.</div><div class="imcger-quote-shadow"></div></div><div class="imcger-quote-togglebutton"></div></div></div></blockquote>If you have $1m in assets (non-401k), you will stay PCG, even without a rep.<p>Statistics: Posted by <a href="https://www.bogleheads.org/forum/memberlist.php?mode=viewprofile&amp;u=105079">MisterBill</a> — Thu Dec 17, 2026 11:24 pm</p><hr /></p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8921560#p8921560" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11810">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "49ers fans take over SoFi Stadium, watch Niners roll Chargers: TNF winners, losers", "image": ["https://s.yimg.com/lo/mysterio/api/c8940c4f357b812f7a53bb9cbfa40e14f3e41a1b8b2bc3f08bf14b70a9a9cd38/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F6416a067282240eaa2a25231584538b3.jpg"], "datePublished": "2026-12-18T05:19:02", "dateModified": "2026-12-18T05:19:02", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11810"}</script>
+    <h2>49ers fans take over SoFi Stadium, watch Niners roll Chargers: TNF winners, losers</h2>
+    <div class="article-meta">
+        📅 Dec 18, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://sports.yahoo.com/nfl/articles/49ers-fans-over-sofi-stadium-051902835.html" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://s.yimg.com/lo/mysterio/api/c8940c4f357b812f7a53bb9cbfa40e14f3e41a1b8b2bc3f08bf14b70a9a9cd38/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F6416a067282240eaa2a25231584538b3.jpg" alt="49ers fans take over SoFi Stadium, watch Niners roll Chargers: TNF winners, losers" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://s.yimg.com/lo/mysterio/api/c8940c4f357b812f7a53bb9cbfa40e14f3e41a1b8b2bc3f08bf14b70a9a9cd38/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fmedia.zenfs.com%2Fen%2Fusa_today_sports_articles_558%2F6416a067282240eaa2a25231584538b3.jpg" alt="49ers fans take over SoFi Stadium, watch Niners roll Chargers: TNF winners, losers" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>The San Francisco 49ers continued their winning ways Thursday, going into SoFi Stadium, where they were welcomed by thousands of their fans, and defeating the Los Angeles Chargers, 31-21.</p>
+<p>The Niners advanced to 13-1 as they continue marching towards the No. 1 seed in the NFC. By contrast, the Chargers are back in the losing column and fell to 2-12.</p>
+<p>San Francisco dominated the game, scoring touchdowns on its first three possessions. It appeared this would be a big blowout, but the Chargers made a late push in the final period, finding the end zone twice. Still, the 49ers held on easily.</p>
+<p>Week 3: Indianapolis Colts kicker Spencer Shrader (3) celebrates with long snapper Luke Rhodes (46) after Shrader kicked a 58-yard field goal against the Houston Texans at Lucas Oil Stadium. The Colts debuted their "Anvil Strike" uniform - featuring an unfamiliar gray uniform and glossy, metallic blue helmet with the familiar horseshoe logo in white. The Colts won, 19-17, for their first win of the season.</p>
+<p>Week 3: Buffalo Bills quarterback Josh Allen (17) hands off to running back James Cook III against the Los Angeles Chargers at New Highmark Stadium. For the game, the Bills debuted their "Nickel City" alternate uniforms - the most striking element being the blue "Charge Helmet," adorned simply with an oversized cutout of the team's familiar logo. The Bills won the game, 24-16.</p>
+<p>Week 2: Los Angeles Rams quarterback Matthew Stafford (9) hands the ball to running back Kyren Williams (23) during a 28-6 win on "Monday Night Football" against the New York Giants at SoFi Stadium. The Rams debuted their new "Classic Sol" uniforms, an homage to the team's look during its 1951 championship season.</p>
+<p>Week 2: Arizona Cardinals quarterback Jacoby Brissett (7) hands off to running back Jeremiyah Love against the Seattle Seahawks at State Farm Stadium. The Cardinals wore their desert-themed "Rivalries" uniforms in the 31-7 loss to the Seahawks. Arizona's "Rivalries" look was one of the best to debut in 2025.</p>
+<p>Week 2: The Baltimore Ravens' Trey Hendrickson (91) reacts after a sack against the New Orleans Saints at M&T Bank Stadium. The Ravens wore their "White Noise" uniforms, just one of the team's new uniform combinations that will debut during the 2026 season. The Ravens lost the game, 24-17.</p>
+<p>Week 2: New York Jets wide receiver Garrett Wilson (5) celebrates after scoring a touchdown against the Green Bay Packers at MetLife Stadium. The Jets debuted their "White Out" uniforms for their home opener, which ended in a 20-17 overtime loss.</p>
+<p>Week 3: Indianapolis Colts kicker Spencer Shrader (3) celebrates with long snapper Luke Rhodes (46) after Shrader kicked a 58-yard field goal against the Houston Texans at Lucas Oil Stadium. The Colts debuted their "Anvil Strike" uniform - featuring an unfamiliar gray uniform and glossy, metallic blue helmet with the familiar horseshoe logo in white. The Colts won, 19-17, for their first win of the season.</p>
+<p>Week 3: Buffalo Bills quarterback Josh Allen (17) hands off to running back James Cook III against the Los Angeles Chargers at New Highmark Stadium. For the game, the Bills debuted their "Nickel City" alternate uniforms - the most striking element being the blue "Charge Helmet," adorned simply with an oversized cutout of the team's familiar logo. The Bills won the game, 24-16.</p>
+<p>Week 2: Los Angeles Rams quarterback Matthew Stafford (9) hands the ball to running back Kyren Williams (23) during a 28-6 win on "Monday Night Football" against the New York Giants at SoFi Stadium. The Rams debuted their new "Classic Sol" uniforms, an homage to the team's look during its 1951 championship season.</p>
+<p>Week 2: Arizona Cardinals quarterback Jacoby Brissett (7) hands off to running back Jeremiyah Love against the Seattle Seahawks at State Farm Stadium. The Cardinals wore their desert-themed "Rivalries" uniforms in the 31-7 loss to the Seahawks. Arizona's "Rivalries" look was one of the best to debut in 2025.</p>
+<p>Week 2: The Baltimore Ravens' Trey Hendrickson (91) reacts after a sack against the New Orleans Saints at M&T Bank Stadium. The Ravens wore their "White Noise" uniforms, just one of the team's new uniform combinations that will debut during the 2026 season. The Ravens lost the game, 24-17.</p>
+<p>Week 2: New York Jets wide receiver Garrett Wilson (5) celebrates after scoring a touchdown against the Green Bay Packers at MetLife Stadium. The Jets debuted their "White Out" uniforms for their home opener, which ended in a 20-17 overtime loss.</p>
+<p>Here are winners and losers from the 49ers-Chargers "Thursday Night Football" matchup:</p>
+<p>Kittle has scored a touchdown in a career-high five consecutive games, finishing with four catches for 38 yards and a touchdown against the Chargers. He has a strong case for 2026 NFL Comeback Player of the Year with 55 receptions, 724 receiving yards, and 10 touchdowns this season. It's wild to think that earlier this calendar year, Kittle suffered an Achilles tear in the 49ers' NFC wild card victory over the Philadelphia Eagles. After a rigorous rehab, the 49ers tight end is back like he never left.</p>
+<p>From now on, let's refer to SoFi Stadium as Levi's South − tens of thousands of 49ers fans seemingly showed up to the game in Inglewood, California. San Francisco appeared to have home-field advantage in Los Angeles, with the sea of red filling the venue. SoFi Stadium is the home of Super Bowl 61 and the 49er Faithful would love to take over that stadium one more time this football season.</p>
+<p>The 49ers found a gem in Black, seemingly their running back of the future. But right now, what he provides San Francisco is perfect. He's a hard-nosed runner who runs north and south and isn't afraid to get physical. Black had just nine carries for 31 yards but he scored a touchdown and has been the ideal complement to Christian McCaffrey, allowing the veteran to preserve his body.</p>
+<p>McCaffrey was able to affect the game in multiple ways. He had 152 all-purpose yards. With Black being a factor in the backfield, it allows McCaffrey to torch teams as a receiver. He put up seven catches, 113 yards and a touchdown, including the opening score of the game.</p>
+<p>Another strong performance from quarterback Brock Purdy, who completed 24-of-33 passes for 327 yards and three touchdowns with a 121.7 passer rating.</p>
+<p>McCaffrey called him the "best player in the league".</p>
+<p>"When he's at quarterback, we all feel good," McCaffrey said. "It is an honor playing with him."</p>
+<p>The 49ers defense was all over the place. They held the Chargers to just 58 rushing yards and kept L.A. out the end zone for the vast majority of the game after an early score. They were flying everywhere and caused multiple fumbles, got four sacks and generally stifled the Chargers.</p>
+<p>It's the most humanlike the 49ers' quarterback has looked all season. Maybe an overreaction, because they still dominated the now 2-12 Chargers, but Purdy threw an interception seemingly due to a miscommunication with Demarcus Robinson. He also lost a fumble after being sacked by Khalil Mack.</p>
+<p>The Chargers had nine penalties that accounted for 47 yards.</p>
+<p>Evans suffered an Achilles injury in the game and did not return.</p>
+<p>This article originally appeared on USA TODAY: 49ers fans take over SoFi Stadium, watch Niners roll Chargers: TNF winners, losers</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://sports.yahoo.com/nfl/articles/49ers-fans-over-sofi-stadium-051902835.html" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11843">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "<a href=\"https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare\" hreflang=\"en\">Paragon Health Institute: Why lawmakers should look farther than the Trust Fund in shoring up Medicare</a>", "image": ["https://qtxasset.com/quartz/qcloud5/media/image/CMS%20rule%20to%20increase%20Medicare%20Savings%20Programs%20enrollment.jpg?VersionId=Ws65ZBJo.4GYsH7kyHGQluYrcsTulCDo"], "datePublished": "2026-12-17T15:18:33-0500", "dateModified": "2026-12-17T15:18:33-0500", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11843"}</script>
+    <h2>&lt;a href=&quot;https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare&quot; hreflang=&quot;en&quot;&gt;Paragon Health Institute: Why lawmakers should look farther than the Trust Fund in shoring up Medicare&lt;/a&gt;</h2>
+    <div class="article-meta">
+        📅 2026-12-17 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://qtxasset.com/quartz/qcloud5/media/image/CMS%20rule%20to%20increase%20Medicare%20Savings%20Programs%20enrollment.jpg?VersionId=Ws65ZBJo.4GYsH7kyHGQluYrcsTulCDo" alt="&lt;a href=&quot;https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare&quot; hreflang=&quot;en&quot;&gt;Paragon Health Institute: Why lawmakers should look farther than the Trust Fund in shoring up Medicare&lt;/a&gt;" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://qtxasset.com/quartz/qcloud5/media/image/CMS%20rule%20to%20increase%20Medicare%20Savings%20Programs%20enrollment.jpg?VersionId=Ws65ZBJo.4GYsH7kyHGQluYrcsTulCDo" alt="<a href="https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare" hreflang="en">Paragon Health Institute: Why lawmakers should look farther than the Trust Fund in shoring up Medicare</a>" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Policymakers need to look beyond the solvency of the Medicare Trust Fund in analyzing the true financial state of the program, according to a new report.</p>
+<p>The Trust Fund accounts for monies available for Medicare Part A, the program's core inpatient hospital benefit. However, analysts at the Paragon Health Institute, an influential conservative think tank, released a report this week that notes the program has grown far beyond Part A, with hospital costs accounting for 37% of Medicare spending.</p>
+<p>Part B and Part D are funded instead through general revenue, according to the report. Over time, general revenue has become a larger piece of the Medicare funding pie, representing 26% of Medicare income in 2020 and growing to 47% in 2025.</p>
+<p>Medicare trustees estimate that general revenue, rather than the trust fund, will account for 50% of Medicare revenue by 2035, according to the report.</p>
+<p>Ryan Long, director of congressional relations and senior research fellow at Paragon, told Fierce Healthcare that these funding sources become increasingly critical to examine as lawmakers weigh policies that could expand Medicare eligibility or add new benefits to the traditional program.</p>
+<p>He said it's easier to overlook the financial challenges in Part B, Part D and Medicare Advantage because they don't have a looming time clock to track on when they'll run out of money. In June, the trustees estimated that the Part A trust fund will run dry in 2033, which would leave the program unable to pay for scheduled benefits.</p>
+<p>These financial challenges are only set to compound as more people age into the Medicare program.</p>
+<p>"We should be strengthening and shoring up the finances of the program to fulfill the promises we initially made before expanding," Long said.</p>
+<p>The Paragon report includes multiple policy recommendations for stakeholders to consider when strengthening the current financial standing of the program. For one, they suggest pumping the brakes on expansion plans before addressing Medicare's current financial issues.</p>
+<p>Healthcare costs were a core concern in the recent midterm election, which saw Democrats take control of both chambers of Congress. Incoming leaders have previewed health policy priorities for lawmakers when the new Congress takes shape next year.</p>
+<p>Sens. Bernie Sanders, I-Vermont, and Ron Wyden, D-Oregon, will chair two of the key committees in the reform push: the Health, Education, Labor and Pensions Committee and Finance Committee, respectively. They held a joint press conference earlier this month where they promised quick action in a push toward a Medicare for All system.</p>
+<p>Early priorities for Sanders and Wyden include lowering the Medicare eligibility age to 55 and adding dental, vision and hearing benefits.</p>
+<p>Paragon's report, by comparison, recommends implementing site-neutral payment policies, which it says could save $220 billion over the next decade and make consolidation less attractive. The analysts also suggest several adjustments to hospital payments, such as basing uncompensated care payments on "actual charity care" and paying for drugs in the 340B program at closer to wholesale acquisition cost.</p>
+<p>The analysis also posits reforms to Medicare Advantage, including requiring enrollees to actively choose between an MA plan or a traditional Medicare plan. It also calls for a reversal of Part D changes included in the Inflation Reduction Act, which have supported a significant contraction in the number of Part D plans on offer.</p>
+<p>Overall, the researchers project that the policy changes could save $700 billion over the next decade, with additional savings likely unlocked by overhauling Part D.</p>
+<p>Long said that the policy proposals aim to put Medicare on "sound financial footing."</p>
+<p>"You can’t promise new things to a bunch of people if you can’t fulfill the promises we made to seniors already," he said.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.fiercehealthcare.com/payers/paragon-health-institute-why-lawmakers-should-look-farther-trust-fund-shoring-medicare" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
+<article class="article-card" id="artikel-11845">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "<a href=\"https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics\" hreflang=\"en\">HHS to restrict 340B program eligibility for thousands of HIV, TB clinics</a>", "image": ["https://qtxasset.com/quartz/qcloud5/media/image/Blue%20Cross%20Blue%20Shield%20of%20NC%20removes%20HIV%20drugs%20from%20costly%20price%20tiers.jpg?VersionId=G21z5h_2063u9zNHZgVmMLFVe.1vx5hP"], "datePublished": "2026-12-17T13:42:42-0500", "dateModified": "2026-12-17T13:42:42-0500", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11845"}</script>
+    <h2>&lt;a href=&quot;https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics&quot; hreflang=&quot;en&quot;&gt;HHS to restrict 340B program eligibility for thousands of HIV, TB clinics&lt;/a&gt;</h2>
+    <div class="article-meta">
+        📅 2026-12-17 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
+        <a href="https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics" target="_blank" rel="nofollow">Read Source &rarr;</a>
+    </div>
+    <div class="article-body">
+        <img src="https://qtxasset.com/quartz/qcloud5/media/image/Blue%20Cross%20Blue%20Shield%20of%20NC%20removes%20HIV%20drugs%20from%20costly%20price%20tiers.jpg?VersionId=G21z5h_2063u9zNHZgVmMLFVe.1vx5hP" alt="&lt;a href=&quot;https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics&quot; hreflang=&quot;en&quot;&gt;HHS to restrict 340B program eligibility for thousands of HIV, TB clinics&lt;/a&gt;" loading="lazy">
+        
+            <div style="text-align:center; margin-bottom:20px;"><img src="https://qtxasset.com/quartz/qcloud5/media/image/Blue%20Cross%20Blue%20Shield%20of%20NC%20removes%20HIV%20drugs%20from%20costly%20price%20tiers.jpg?VersionId=G21z5h_2063u9zNHZgVmMLFVe.1vx5hP" alt="<a href="https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics" hreflang="en">HHS to restrict 340B program eligibility for thousands of HIV, TB clinics</a>" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
+                <p>Physician offices and clinics are the latest focal point for the Trump administration’s dual crackdowns on skyrocketing 340B spending and fraud, waste and abuse in government health programs.</p>
+<p>On Thursday, the Department of Health and Human Services’ (HHS’) Health Resources and Services Administration (HRSA) unveiled new oversight for the thousands of providers who are eligible for the discount drug purchasing program via its STD and tuberculosis pathways.</p>
+<p>The number of STD and tuberculosis covered entities has grown from under 4,000 in 2016 to almost 6,900 in 2026, while 340B drug purchases by those entities rose from about $70 million in 2016 to nearly $3 billion in 2025, HHS said. It’s a similar story to that of the broader 340B program, which comprised $16.2 billion of purchasing in 2016 but crossed the $100 billion mark in 2025.</p>
+<p>Audits, reviews and data analyses tied to those STD and tuberculosis covered entities that were conducted by HRSA “found several private physician offices that would not otherwise qualify for the 340B Program were using the STD/TB eligibility pathway to obtain 340B pricing while providing minimal or no STD or TB prevention or treatment,” HHS said.</p>
+<p>The administration also found that “many STD entities, and some TB entities,” had been purchasing through the program discounted drugs that were unrelated to those conditions, “including medications for thyroid eye disease, GLP-1 drugs, and oncology medications,” the department said.</p>
+<p>“When HRSA identifies loopholes being exploited or federal programs being used in ways that are inconsistent with the law, we have a responsibility to act,” HRSA Administrator Tom Engels said in an announcement from HHS. “These reforms strengthen federal oversight, which protects the integrity of the 340B Program, and helps ensure its benefits reach the safety-net providers and patients they are intended to serve.”</p>
+<p>HRSA said it plans to end program eligibility for STD and tuberculosis entities “based solely on receipt of in-kind contributions purchased with certain grant funds,” and that an eligible clinic will be required to receive monetary funds rather than in-kind contributions. The change is scheduled to begin Jan. 1, 2027—though a one-year period will be implemented for those eligible as of Dec. 31, 2026.</p>
+<p>That eligibility policy was instituted in 2013 but is now being withdrawn as HRSA “does not believe [it] reflects the best reading of the [340B] statute” due to many of the more recently eligible entities providing “little or no” treatment of those conditions, according to a proposed interpretive rule (PDF) and request for comments to be published in the Federal Register on Friday.</p>
+<p>As of July, 60% of active STD clinics (or 2,893) and 37% of active TB clinics (or 741) claimed 340B eligibility on this criteria, per the interpretive rule. HRSA wrote that while the STD and tuberculosis clinics’ “reliance interests are serious, they do not justify retaining an interpretation that is contrary to the best reading of the statute, especially given the program integrity concerns that [2013] interpretation has raised.”</p>
+<p>“Federal health programs must serve the patients and communities Congress intended—not become vehicles for fraud, waste and abuse,” Engels said.</p>
+<p>HRSA noted that affected entities “may be concerned about their ability to comply with HRSA’s present interpretation” and that “their funding arrangements, whether in-kind contributions … may already be in place for calendar year 2027 and may be difficult to restructure without adequate notice.” As such, it “plans to provide technical assistance through guidance and education in the coming months” for those who will need to transition during the one-year window.</p>
+<p>HRSA added that its planned changes follow court decisions during the past few years that focused on clinics’ eligibility, for instance, whether an STD care provider was eligible for the program based on the source of their qualifying funds. The proposed changes also would have no impact on whether an entity is eligible for a grant award from the Centers for Disease Control and Prevention.</p>
+<p>The policy change triggered swift rebuke from the nonprofit HIV+Hepatitis Policy Institute, which said that the funds clinics receive through the program are necessary to deliver care.</p>
+<p>"We are surprised HRSA is taking this drastic action without fully understanding the ramifications on access to PrEP, HIV treatment and hepatitis C cures in the United States," Carl Schmid, executive director of the HIV+Hepatitis Policy Institute, said in a statement." We urge them to pause this action so they can understand how this will impact the administration’s effort to end HIV and, in the meantime, develop reasonable safeguards, reporting standards and oversight to prevent any fraud or abuse. This action punishes clinics that are using 340B exactly as intended and risks the destruction of the system of care that people at risk of HIV rely on.”</p>
+<p>The longstanding 340B discount program requires drug makers to discount their products to eligible outpatient safety-net care providers. Its substantial growth over the past several years has garnered substantial scrutiny from policymakers seeking to reduce healthcare spending and manufacturers who argue that it has become a profit driver for large health systems beyond congressional intent.</p>
+<p>HHS has made its position on the program clear, and in recent months has thrown its weight behind a pilot program swapping out upfront discounts for after-the-fact rebates and a major 340B reimbursement rate change in fee-for-service Medicare. Both of those policy moves are currently moving forward despite pushback from providers in the courtroom and in Washington.</p>
+                <p style="margin-top: 25px;">
+                    <a href="https://www.fiercehealthcare.com/providers/hhs-restrict-340b-program-eligibility-thousands-hiv-tb-clinics" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
+                        &rarr; Baca artikel asli
+                    </a>
+                </p>
+            </div>
+            
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+            
+        
+<div style="text-align:center; margin:20px 0;">
+    <script type="text/javascript">
+        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
+    </script>
+    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
+</div>
+
+    </div>
+</article>
 <article class="article-card" id="artikel-11700">
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Micron Just Opened Its Buyback Window. Should You Buy the Stock Before 2027?", "image": ["https://g.foolcdn.com/image/?url=https%3A%2F%2Fcdn.content.foolcdn.com%2Fimages%2F1umn9qeh%2Fproduction%2Ffe9c5fb25058e2b344be7e9ca52ca229d97dfc4d-1672x941.jpg&w=1200&op=resize"], "datePublished": "2026-12-17T09:22:02Z", "dateModified": "2026-12-17T09:22:02Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11700"}</script>
     <h2>Micron Just Opened Its Buyback Window. Should You Buy the Stock Before 2027?</h2>
@@ -5537,785 +6223,6 @@ Harri utilises a network of officiating and industry contacts to deliver verifie
                 <p><blockquote class="uncited"><div><div class="imcger-quote"><div class="imcger-quote-text"><div><blockquote class="uncited"><div><div class="imcger-quote"><div class="imcger-quote-text"><div>if 69yo o.p. sleeps better with his mmf allocations then he is good.  at this age i wouldn’t be chasing the next future boom stock market. <br /><br />i suggest a 1035 direct transfer of the $259k variable annuity into blueprint income’s sbli “a” rated, 6.3% 5yr myga that allows a 5% penalty free withdrawal annually.</div><div class="imcger-quote-shadow"></div></div><div class="imcger-quote-togglebutton"></div></div></div></blockquote>This reply really gets me thinking. I really appreciate it. I believe that the variable annuity I currently have is a bit of a joke. I hope to explain why I feel that way soon.</div><div class="imcger-quote-shadow"></div></div><div class="imcger-quote-togglebutton"></div></div></div></blockquote>there is a long thread on myga that helped me greatly to reposition a similar sum over the past year.  “stinky” is an excellent poster.  please look it over and consider posting your questions there.  cheers.<br /><br /><a class="postlink" href="https://www.bogleheads.org/forum/viewtopic.php?t=334589">viewtopic.php?t=334589</a><p>Statistics: Posted by <a href="https://www.bogleheads.org/forum/memberlist.php?mode=viewprofile&amp;u=101646">jstert</a> — Mon Dec 07, 2026 6:21 pm</p><hr /></p>
                 <p style="margin-top: 25px;">
                     <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8914144#p8914144" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11030">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Personal Finance (Not Investing) • Re: Anyone Succumb to One More Year (OMY) and (Eventually) Regret It?", "image": [], "datePublished": "2026-12-08T00:20:20", "dateModified": "2026-12-08T00:20:20", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11030"}</script>
-    <h2>Personal Finance (Not Investing) • Re: Anyone Succumb to One More Year (OMY) and (Eventually) Regret It?</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8914141#p8914141" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        
-        
-            
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>It take a strong (perhaps slightly stubborn) streak to call it quits early imo (before age 60).<br /><br />I also know a friend whose spouse is against them retiring. Doesn’t even want to really discuss. Sad and selfish.<p>Statistics: Posted by <a href="https://www.bogleheads.org/forum/memberlist.php?mode=viewprofile&amp;u=18408">Wannaretireearly</a> — Mon Dec 07, 2026 6:20 pm</p><hr /></p>
-                <p style="margin-top: 25px;">
-                    <a href="https://www.bogleheads.org/forum/viewtopic.php?p=8914141#p8914141" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11017">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "SaniSure: Inside Sales Representative (Remote)", "image": ["https://we-work-remotely.imgix.net/logos/0171/7589/logo.gif?ixlib=rails-4.0.0&fit=fill&w=200&h=200&bg=FFFFFF&pad=5"], "datePublished": "2026-12-08T00:20:09", "dateModified": "2026-12-08T00:20:09", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11017"}</script>
-    <h2>SaniSure: Inside Sales Representative (Remote)</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://weworkremotely.com/remote-jobs/sanisure-inside-sales-representative-remote?utm_source=rss&amp;utm_medium=feed&amp;utm_campaign=remote-sales-and-marketing-jobs" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://we-work-remotely.imgix.net/logos/0171/7589/logo.gif?ixlib=rails-4.0.0&amp;fit=fill&amp;w=200&amp;h=200&amp;bg=FFFFFF&amp;pad=5" alt="SaniSure: Inside Sales Representative (Remote)" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://we-work-remotely.imgix.net/logos/0171/7589/logo.gif?ixlib=rails-4.0.0&fit=fill&w=200&h=200&bg=FFFFFF&pad=5" alt="SaniSure: Inside Sales Representative (Remote)" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>SaniSure is a high-growth multinational manufacturer of single-use products and systems used in the production of biological drugs, including cell therapies, gene therapies, and vaccines. With operations in the U.S. and Europe, we supply global pharmaceutical and biotech companies with the critical tools they need to develop and manufacture some of today’s most innovative and life-changing medicines.</p>
-<p>As we continue to expand our product offerings and global footprint, SaniSure offers an exciting opportunity to join a nimble, customer-focused company at the forefront of the biotech industry.</p>
-<p>The Inside Sales Representative will play a key role in targeting recurring business, working with customers to place orders for past business, as well as managing deals/projects in HubSpot. In addition, the role will be supporting the team generating leads, qualifying prospects, and closing sales deals over the phone or via online communication channels when possible. Leverage technical knowledge and sales skills to provide solutions to clients. Responsible for understanding client needs, presenting solutions, and ensuring successful implementation and client satisfaction.</p>
-<p>We are committed to providing equal employment opportunities to all employees and applicants without regard to race, religion (including religious dress and grooming practices), color, sex (including childbirth, breast feeding, and related medical conditions), gender identity or expression, sexual orientation, national origin, citizenship status, uniform service member status, pregnancy, age (40 and over), genetic information, disability (mental and physical), or any other protected status in accordance with all applicable federal, state, and local laws.</p>
-<p>No forms. Just smart, optimized applications.</p>
-<p>Remember every detail and next step, without a meeting bot.</p>
-<p>🇬🇧 United Kingdom of Great Britain and Northern Ireland</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://weworkremotely.com/remote-jobs/sanisure-inside-sales-representative-remote?utm_source=rss&utm_medium=feed&utm_campaign=remote-sales-and-marketing-jobs" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10954">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Emmy Rossum To Celebrate Golden Globe Nom By Getting To Work On ‘Furious’ Season 2: “I Get To Start Working On That First Script This Afternoon”", "image": ["https://deadline.com/wp-content/uploads/2026/12/Emmy-Rossum-in-Furios.jpg?w=1024"], "datePublished": "2026-12-08T00:18:41+00:00", "dateModified": "2026-12-08T00:18:41+00:00", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10954"}</script>
-    <h2>Emmy Rossum To Celebrate Golden Globe Nom By Getting To Work On ‘Furious’ Season 2: “I Get To Start Working On That First Script This Afternoon”</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://deadline.com/2026/12/emmy-rossum-furious-golden-globe-nomination-season-2-script-1237243261/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://deadline.com/wp-content/uploads/2026/12/Emmy-Rossum-in-Furios.jpg?w=1024" alt="Emmy Rossum To Celebrate Golden Globe Nom By Getting To Work On ‘Furious’ Season 2: “I Get To Start Working On That First Script This Afternoon”" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://deadline.com/wp-content/uploads/2026/12/Emmy-Rossum-in-Furios.jpg?w=1024" alt="Emmy Rossum To Celebrate Golden Globe Nom By Getting To Work On ‘Furious’ Season 2: “I Get To Start Working On That First Script This Afternoon”" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Emmy Rossum received her second Golden Globe nomination this morning, for her portrayal of FBI Agent Alice Black in Hulu’s Furious. The Elizabeth Meriwether crime drama series was recently renewed for a second season, which Rossum confirms will begin shooting in a few weeks.</p>
-<p>To celebrate her nod for Best Performance by a Female Actor in a Television Drama Series, Rossum will be getting back to business.</p>
-<p>“I get to start working on that first script this afternoon. So that’s my present to myself,” Rossum, who also executive produces Furious, told Deadline earlier today. She added, “We’re casting now, which always makes me most excited getting to watch the tapes and the actors, and we’ve even been chemistry reading. So that part makes me feel like I’m gonna be surrounded by like-minded actors who really want to do the work and are really excited.”
-
-	
-
-
-
-
-
-
-
-
-
-
-
-	
-	
-		
-					Related Stories		
-	
-
-
-
-
-
-
-
-
-
-
-
-
-
-	News
-	
-
-
-
-	
-		
-					Hannah Waddingham Praises 'Ted Lasso' Writers Room For "Wonderful Twist" That Challenged Rebecca In Season 4 -- Golden Globe Reactions		
-			
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	News
-	
-
-
-
-	
-		
-					'Behemoth!' Songwriter Lukas Frank Pulled Inspiration From Caroline Polachek, Radiohead & Björk For Golden Globe Nominated Electronic Hit "Your God Is Sleeping</p>
-<p>Working on Season 1 proved to be a challenge for Rossum, who reveals she learned a lot from playing a character navigating New York’s seedy underbelly, where domestic violence, the sexual exploitation of minors and serial killers are rampant.
-
-
-
-
-			Watch on Deadline</p>
-<p>“I would say it’s the hardest thing I’ve done. I’m both thrilled and terrified going into Season 2 because I think I need better guardrails than I had last time. I had a very difficult time. Separating the real world from the world of pretend in the show when you’re marinating in hypervigilance and violence and complex PTSD for like 14 hours a day while dealing with subject matter like human trafficking and child sexual abuse material, that kind of work is very, very deep to your core,” the actress said.</p>
-<p>She continued, “It’s reminiscent of so many things that I myself have survived. It’s reminiscent of so many things I’ve read about and women that I know have survived. And it’s also so powerful to be making this kind of work because the response that we have gotten from women who have watched it has been so profound. It makes the work feel so gratifying, and it makes you feel less alone in it.”</p>
-<p>Rossum shares her nomination with her cast and crew, “who approached this work with such bravery and vulnerability and curiosity.”</p>
-<p>“I think we held each other as we did it, and I can’t wait to do it again. We start in a few weeks, so I’m ready,” she added.</p>
-<p>Though tight-lipped about Season 2, she agreed with the sentiment that “Alice will be forever changed” after she killed Jay Easton (Peter McRobbie) in the show’s freshman season finale. She also opened up about the powerful scene that saw Alice view the video tape of her rape that was made when she was 14, which Easton had a connection to.</p>
-<p>“It was important to me to research women that had been through a specific thing like this, who had child sexual abuse material filmed of them that made its way onto the dark web. I read what they had written about those experiences and how they felt moving through the world, knowing that they might be recognized for those moments in their life years later. So that was something,” Rossum expressed.</p>
-<p>Get our Breaking News Alerts and Keep your inbox happy.</p>
-<p>Comments On Deadline Hollywood are monitored. So don't go off topic, don't impersonate anyone, and don't get your facts wrong.</p>
-<p>Signup for Breaking News Alerts & Newsletters</p>
-<p>Get our latest storiesin the feed of your favorite networks</p>
-<p>We want to hear from you! Send us a tip using our annonymous form.</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://deadline.com/2026/12/emmy-rossum-furious-golden-globe-nomination-season-2-script-1237243261/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11036">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Nexstar Media Group, Inc. (NXST) Presents at UBS Global Media and Communications Conference Transcript", "image": ["https://static.seekingalpha.com/assets/og_image_1200-29b2bfe1a595477db6826bd2126c63ac2091efb7ec76347a8e7f81ba17e3de6c.png"], "datePublished": "2026-12-08T00:15:09.000Z", "dateModified": "2026-12-08T00:15:09.000Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11036"}</script>
-    <h2>Nexstar Media Group, Inc. (NXST) Presents at UBS Global Media and Communications Conference Transcript</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://seekingalpha.com/article/4975575-nexstar-media-group-inc-nxst-presents-at-ubs-global-media-and-communications-conference?source=feed_all_articles" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://static.seekingalpha.com/assets/og_image_1200-29b2bfe1a595477db6826bd2126c63ac2091efb7ec76347a8e7f81ba17e3de6c.png" alt="Nexstar Media Group, Inc. (NXST) Presents at UBS Global Media and Communications Conference Transcript" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://static.seekingalpha.com/assets/og_image_1200-29b2bfe1a595477db6826bd2126c63ac2091efb7ec76347a8e7f81ba17e3de6c.png" alt="Nexstar Media Group, Inc. (NXST) Presents at UBS Global Media and Communications Conference Transcript" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Nexstar Media Group, Inc. (NXST) UBS Global Media and Communications Conference December 7, 2026 3:00 PM EST</p>
-<p>Lee Gliha - Executive VP & CFOPerry Sook - Founder, Chairman & CEO</p>
-<p>John Hodulik - UBS Investment Bank, Research Division</p>
-<p>John HodulikUBS Investment Bank, Research Division</p>
-<p>Okay. Great. Thank you all for joining us. Our next speakers are Perry Sook, the Chairman and CEO; and Lee Ann Gliha, CFO of Nexstar Media Group. Guys, thanks for joining us today.</p>
-<p>John HodulikUBS Investment Bank, Research Division</p>
-<p>So I've got a bunch of questions to ask here. I think I've also got the iPad, just in case anybody has questions in the audience, I'll keep an eye on that and weave them into the conversation. Well, 2026 has been quite a year for Nexstar and the broadcast industry. The FCC and the DOJ opened the door for broadcast consolidation and Nexstar stepped through it with the acquisition of TEGNA only to have your integration stopped by a lawsuit from DIRECTV and a number of state AGs. Nexstar has historically proactively addressed challenges to improve the outcome for the broadcast industry. Can you give us an update on the legal proceedings surrounding the TEGNA acquisition and the potential time line for its resolution?</p>
-<p>Sure. Maybe I'll take that. I'll just give you a little bit of bookends maybe in terms of where it could go. Right now, we have just recently completed the appeal hearing that we had in November, which was intended to narrow the scope of the preliminary injunction and to remove the states from the lawsuit. We don't know when we'll hear</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://seekingalpha.com/article/4975575-nexstar-media-group-inc-nxst-presents-at-ubs-global-media-and-communications-conference?source=feed_all_articles" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10953">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Jensen Huang and Nvidia’s Top Lawyer Can’t Get Their Stories Straight", "image": ["https://media.wired.com/photos/6b173000b057655168ceca47/191:100/w_1280,c_limit/7-Times-Nvidias-Top-Lawyer-Contradicted-Jensen-Huang-Business-2307294462.jpg"], "datePublished": "2026-12-08T00:15:08.734Z", "dateModified": "2026-12-08T00:15:08.734Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10953"}</script>
-    <h2>Jensen Huang and Nvidia’s Top Lawyer Can’t Get Their Stories Straight</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://www.wired.com/story/jensen-huang-and-nvidias-top-lawyer-cant-get-their-stories-straight/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://media.wired.com/photos/6b173000b057655168ceca47/191:100/w_1280,c_limit/7-Times-Nvidias-Top-Lawyer-Contradicted-Jensen-Huang-Business-2307294462.jpg" alt="Jensen Huang and Nvidia’s Top Lawyer Can’t Get Their Stories Straight" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://media.wired.com/photos/6b173000b057655168ceca47/191:100/w_1280,c_limit/7-Times-Nvidias-Top-Lawyer-Contradicted-Jensen-Huang-Business-2307294462.jpg" alt="Jensen Huang and Nvidia’s Top Lawyer Can’t Get Their Stories Straight" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Nvidia general counsel Tim Teter’s account of how the chipmaker complied with US export controls differed in several key respects from that of CEO Jensen Huang, according to congressional testimony made public on Monday.</p>
-<p>Teter downplayed both his own responsibility for overseeing compliance and Nvidia’s ability to trace the location of its chips. He also offered a different account of what Huang knew about Megaspeed, an Nvidia customer that US authorities are investigating for potentially diverting semiconductors to China.</p>
-<p>Teter’s testimony last week before the House Foreign Affairs Committee and the Select Committee on the Chinese Communist Party raises fresh questions about Huang’s ability to lead Nvidia as it navigates increasingly complex national security challenges.</p>
-<p>Teter told lawmakers that Huang “has the broadest scope of any CEO I've ever heard” of in terms of the depth of technology, business, and geopolitical information he needs to remember. “From time to time, I have been surprised, I don't know why I should be, but surprised when I say something to him that I think he knows and he doesn't,” Teter added.</p>
-<p>Teter acknowledged having “personal feelings” about Huang’s failure to disclose his extramarital affairs before the media reported on them. But he said he hadn’t considered resigning over his frustration and expressed continued admiration for the CEO. “He is, no matter what you want to say about these events, he was—and is—a true visionary technologist, extraordinary,” Teter said.</p>
-<p>The general counsel testified last Wednesday, between Huang’s congressional hearings on Tuesday and Thursday. The CEO is scheduled to appear at another closed-door hearing this Thursday.</p>
-<p>Huang gave several conflicting answers during his two congressional appearances last week. Teter’s testimony further muddles the picture of what Nvidia’s leadership knew about potentially illicit chip sales and what the company did to try to stop them. Although US President Donald Trump has backed Huang’s return as CEO, he continues to face scrutiny on multiple legal and regulatory fronts.</p>
-<p>Teter repeatedly characterized export control compliance as a “team effort,” pushing back on Huang’s assertion that the chief counsel bore “ultimate responsibility” for it. “I would say the compliance committee [on Nvidia’s board] is the one that came closest to addressing compliance” companywide,” Teter said.</p>
-<p>Teter also disputed Huang’s claim that Nvidia knew the location of every chip it sold to Megaspeed. “Every one? No,” Teter said. “These aren't products that have an inherent tracking mechanism in them.”</p>
-<p>Huang, who continued an affair with Megaspeed executive Alice Huang even after Nvidia barred sales to the company, told lawmakers he didn’t know when or why the restriction was imposed. But Teter said he had informed Huang “right away” when Nvidia imposed the ban in October 2025 and thought “the reason was pretty clear,” explaining that Megaspeed had denied Nvidia’s request to conduct an inventory inspection. (In a statement last month, the Justice and Commerce departments said Nvidia banned Megaspeed in June 2025. The departments didn’t immediately respond to a request to clarify.)</p>
-<p>Teter and Huang also gave differing accounts of how rigorously Nvidia vetted prospective chip buyers and when the company began planning to strengthen its customer monitoring efforts. Nvidia recently announced it would hire its first chief compliance officer. Teter told lawmakers that the position would have a degree of independence from Huang.</p>
-<p>“That person will report to the CEO on day-to-day matters,” he said. “My expectation is that the chief compliance oﬃcer won't be able to be fired or hired or have their pay set unilaterally by the CEO, that the board will be required to give advice and consent. And the chief compliance oﬃcer will also report to the board.”</p>
-<p>Teter pushed back when Representative Gregory Meeks suggested that “it took an international scandal, which potentially threatens” national security for Nvidia to hire for the role.</p>
-<p>“It's a perfect time,” Teter responded. “Maybe a few years ago it wouldn't have made as much sense, but with who we are today and all the diﬀerent things we're involved in, it's just extraordinary. Nvidia seems to be in the middle of everything. It's almost dizzying.”</p>
-<p>In your inbox: For life-tested picks, sign up for our Gear newsletters</p>
-<p>Building social media apps isn’t cool anymore</p>
-<p>Want better search results? Make WIRED a preferred source in Google</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://www.wired.com/story/jensen-huang-and-nvidias-top-lawyer-cant-get-their-stories-straight/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10997">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Avant Notifies Individuals of Data Security Incident", "image": [], "datePublished": "2026-12-08T00:13:00", "dateModified": "2026-12-08T00:13:00", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10997"}</script>
-    <h2>Avant Notifies Individuals of Data Security Incident</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://www.prnewswire.com/news-releases/avant-notifies-individuals-of-data-security-incident-885302182.html" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        
-        
-            
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Avant, LLC ("Avant") is notifying individuals of a security event that impacted personal information. On October 27, 2026, Avant identified an alert which it later learned was evidence that an unauthorized third-party accessed data it stores by using the credentials of a third-party vendor. Avant immediately activated its incident response procedures, contained the incident, and worked with leading cybersecurity experts to support their investigation. Avant notified law enforcement as well. Avant believes the earliest date of unauthorized access was April 8, 2026.</p>
-<p>On November 7, 2026, Avant determined that the incident involved personal information. The personal information varies for each individual but includes individuals' names along with one or more of the following: Social Security Number, date of birth, telephone number, address, email address, internal customer identification number, government issued identification information, and bank account number and/or bank routing number and, for a limited subset, credit card information for Avant-branded cards.</p>
-<p>Avant takes the security of all information very seriously, and has already taken steps to minimize the risk of this happening again, including by removing and revoking the third-party's credentials. Avant is notifying individuals as appropriate, and that notice will contain information allowing them to obtain credit monitoring and identity theft services at no charge. These services provide alerts for 24 months from the date of enrollment, when changes occur to an individual's credit file. Individuals can enroll in those services by following the instructions sent by Avant.</p>
-<p>Individuals with questions or that need assistance in signing up for the complimentary monitoring services provided may call 1-844-601-9587 Monday through Sunday from 8:00 am â 8:00 pm Eastern Time.</p>
-<p>Do not sell or share my personal information:</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://www.prnewswire.com/news-releases/avant-notifies-individuals-of-data-security-incident-885302182.html" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11001">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "HouseCanary Emerges From Chapter 11, Completes Reorganization", "image": ["https://www.rismedia.com/wp-content/uploads/2026/12/092426-HouseCanary.jpg"], "datePublished": "2026-12-08T00:09:03+00:00", "dateModified": "2026-12-08T00:09:03+00:00", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11001"}</script>
-    <h2>HouseCanary Emerges From Chapter 11, Completes Reorganization</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://www.rismedia.com/2026/12/07/housecanary-emerges-from-chapter-completes-reorganization/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://www.rismedia.com/wp-content/uploads/2026/12/092426-HouseCanary.jpg" alt="HouseCanary Emerges From Chapter 11, Completes Reorganization" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://www.rismedia.com/wp-content/uploads/2026/12/092426-HouseCanary.jpg" alt="HouseCanary Emerges From Chapter 11, Completes Reorganization" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>HouseCanary has announced that its plan of reorganization has taken effect and the company has emerged from Chapter 11.</p>
-<p>The company filed Chapter 11 back in September, which was quickly followed by a hearing in the U.S. Bankruptcy Court for the District of New Jersey. HouseCanary’s motions for relief supporting the continuation of customer programs, employee obligations and ordinary-course business operations, as well as access to debtor-in-possession financing to provide additional liquidity during this process, were approved during said hearing.</p>
-<p>Six separate HouseCanary LLCs filed for joint administration of their bankruptcy cases. Among the creditors—with the filing listing around $25 million unsecured claims from 30 entities—are Australia-based Marbruck Investments, California-based Sweetwater Capital and Black Knight.</p>
-<p>The U.S. Bankruptcy Court for the District of New Jersey has now confirmed the reorganization plan, which takes effect Monday, Dec. 7. The plan provides for payment in full of allowed creditor claims and resolves all issues that precipitated the company’s September filing.</p>
-<p>HouseCanary also confirmed in a release that it “operated normally throughout the process, supported all customers and kept investing in existing programs and new products.”</p>
-<p>“We chose Chapter 11 to protect the value we’ve built and the momentum behind it, and we never stopped building,” said Chris Rediger, CEO of HouseCanary, in the release. “We come out of this with our capital structure resolved and a clear focus: continuing to provide best-in-class data and valuations to our clients and connecting listings, data and demand for the agents we serve. 2027 is going to be a big year for us.”</p>
-<p>Only a few months after making headlines across both trade and mainstream media for a Google partnership described as potentially transformative for real estate, HouseCanary filed Chapter 11 on Sept. 22 of this year.</p>
-<p>Shortly thereafter, at RISMedia’s 2026 CEO & Leadership Exchange in Washington, D.C., Rediger told RISMedia Founder and CEO John Featherston that his company’s partnership with Google will impact real estate, while lowering the temperature on the firm’s legal issue, which turned out to be the case.</p>
-<p>“We really have no interruption, or foresee no interruption, with any customer contracts with any products we’re delivering,” he stressed.</p>
-<p>Rediger then explained how HouseCanary went from a pilot agreement with Google to securing a national agreement, enabling a broader rollout of its new listing and advertising features, as well as looking to expand the number of MLSs it services. The Google connection has helped immeasurably.</p>
-<p>“Most brokers and agents out there have a Google business profile,” he said. “They have reviews on Google. They use that tool and that service. And this just allows more traffic to those pages and more leads to be generated from that. They already have a relationship, they already have high-quality customers, and it’s going to grow.”</p>
-<p>More information about the reorganization is available at housecanary.com/reorganization.</p>
-<p>From pools to pocket doors, these renovation choices can lead to unexpected costs, maintenance headaches and regrets for homeowners. Read more.</p>
-<p>Click below to receive the latest real estate news and events directly to your inbox.</p>
-<p>About Blog Our Products Our Team Contact Advertise/Sponsor Media Kit Email Whitelist Terms & Policies ACE Marketing Technologies LLC</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://www.rismedia.com/2026/12/07/housecanary-emerges-from-chapter-completes-reorganization/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11010">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "It's Not New York–London: We Tracked All 1,444 Flights On The World's Busiest Route", "image": ["https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2026/12/jeju_air_hl8539_at_mfm_20240924.jpg?w=1600&h=900&fit=crop"], "datePublished": "2026-12-08T00:00:18Z", "dateModified": "2026-12-08T00:00:18Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11010"}</script>
-    <h2>It&#x27;s Not New York–London: We Tracked All 1,444 Flights On The World&#x27;s Busiest Route</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://simpleflying.com/worlds-busiest-route-tracked-1444-flights/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2026/12/jeju_air_hl8539_at_mfm_20240924.jpg?w=1600&amp;h=900&amp;fit=crop" alt="It&#x27;s Not New York–London: We Tracked All 1,444 Flights On The World&#x27;s Busiest Route" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://static0.simpleflyingimages.com/wordpress/wp-content/uploads/2026/12/jeju_air_hl8539_at_mfm_20240924.jpg?w=1600&h=900&fit=crop" alt="It's Not New York–London: We Tracked All 1,444 Flights On The World's Busiest Route" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>The world's busiest airline route isn't between New York and London, as one might think, nor does it connect two of Europe's largest aviation hubs. Instead, it links a South Korean island with the country's capital, with an extraordinary 1,444 flights recorded in just seven days. That works out at approximately 206 flights every day, making Jeju International Airport (CJU) – Seoul Gimpo International Airport (GMP) the busiest airport pair in our tracker for the week of November 16–22, 2026.</p>
-<p>Ten airlines operated services on the route during the period, with South Korean low-cost carriers competing alongside the country's established full-service operators. We tracked flights in both directions, examined the airlines responsible for the largest shares, and compared the route's extraordinary frequency with the nine other busiest airport pairs worldwide. The results reveal how concentrated domestic air travel can become, even when the route receives relatively little international attention.</p>
-<p>CJU-GMP topped our list with 1,444 flights from November 16-22. The figure includes 722 departures from Jeju to Gimpo and another 722 in the opposite direction, making the distribution remarkably balanced. The route maintained almost identical traffic volumes to both airports.</p>
-<p>The average of approximately 206 flights per day illustrates the scale of the operation. In practical terms, that is more than eight flights per hour across a full 24-hour period, although this is an average rather than a measurement of the actual hourly schedule.</p>
-<p>Jeju Air was the largest operator, accounting for 306 flights, followed by Korean Air with 288. Eastar Jet operated 231, T'way Airlines recorded 194, and Asiana Airlines contributed another 180. The remaining operators included Jin Air, Air Busan, Air Seoul, and two other smaller airlines. Together, the five largest operators accounted for 1,199 flights, or approximately 83% of the total. But what makes this particular airport pair so attractive to so many competing airlines?</p>
-<p>Geography provides the starting point. Jeju is an island located south of the Korean Peninsula, while Gimpo serves Seoul and the surrounding metropolitan region. Unlike domestic routes connecting mainland cities, this journey crosses the sea, making aviation the fastest way to connect the island with South Korea's largest population center.</p>
-<p>The route also serves a substantial tourism market. Jeju is one of South Korea's best-known holiday destinations, attracting domestic visitors with its volcanic landscapes, beaches and natural attractions. The island's appeal extends beyond leisure travel, however, with residents, business travelers and people visiting friends and relatives also contributing to demand. The combination creates a market that supports frequent departures throughout the week.</p>
-<p>Air travel competes with maritime connections, including passenger ferries, but offers a substantially quicker journey between Jeju and the Seoul metropolitan area. The airport-to-airport flight is short, while a ferry journey adds time to get to and from ports, especially from Seoul, which is almost the opposite side of the country, and requires spending considerably longer at sea. This makes aircraft very attractive to travelers who value convenience and time.</p>
-<p>There is also a significant commercial advantage for airlines. A consistently busy domestic market lets carriers deploy aircraft on high-frequency routes, potentially completing multiple rotations in a day. However, the 1,444-flight figure shows the market's scale, not the precise profitability of individual operators. To understand how unusual this concentration is, compare Jeju–Gimpo with the other routes in our worldwide top 10.</p>
-<p>The world's busiest routes are in Asia and Australia (although the busiests routes don't always have the most passengers).</p>
-<p>Australia's Melbourne International Airport (MEL) – Sydney Kingsford Smith International Airport (SYD) pair ranked second, with 914 flights over the same seven-day period. That is a substantial figure in its own right, but it was still 530 flights behind Jeju–Gimpo. This means the South Korean route recorded about 58% more flights than Australia's busiest airport pair in our dataset.</p>
-<p>Qantas was the largest operator between MEL and SYD, with 356 flights, narrowly ahead of Virgin Australia, which recorded 326. Jetstar Airways contributed 194, while QantasLink and four other airlines accounted for the remaining services. Unlike Jeju–Gimpo, where the five leading operators included several major low-cost carriers and full-service airlines, the Australian route was particularly concentrated around the country's two largest airline groups.</p>
-<p>Hanoi Noi Bai International Airport (HAN) – Ho Chi Minh City Tan Son Nhat International Airport (SGN) took third place, with 825 flights. Vietnam Airlines led the market with 314, followed by VietJet Air with 267. Our dataset also recorded 182 flights under an unidentified SP flight-number designation, which should not be attributed to an airline without further verification. Vietravel Airlines contributed another 54 flights.</p>
-<p>Japan occupied the next two positions. Fukuoka Airport (FUK) – Tokyo Haneda International Airport (HND) recorded 819 flights, with All Nippon Airways operating 276 and Japan Airlines contributing 250. Skymark Airlines and Star Flyer added 181 and 112 flights, respectively. Meanwhile, Sapporo New Chitose Airport(CTS) – HND recorded 788 flights, with ANA again leading the market at 269, followed by Japan Airlines with 238.</p>
-<p>The first five positions demonstrate the strength of domestic aviation in Asia-Pacific, with four of the five busiest airport pairs located in the region. But the second half of the ranking introduces a different set of markets, including major routes in India, Colombia, the United States, and South Africa.</p>
-<p>India's busiest domestic airport pair, Mumbai Chhatrapati Shivaji International Airport (BOM) – Delhi Indira Gandhi International Airport (DEL), ranked sixth with 762 flights. IndiGo was the largest operator, accounting for 321 services, while Air India operated 299. Akasa Air contributed 72 flights, and Air India Express recorded another 27. The remaining flights were distributed among smaller operators, including Blue Dart Aviation, which accounted for 17 services. The route's relatively even split, with 370 flights from Mumbai to Delhi and 392 in the opposite direction, demonstrates the strength of the domestic connection between India's two major commercial centers.</p>
-<p>Seventh place belonged to Bogotá El Dorado International Airport (BOG) – Medellín (Rio Negro) Jose Maria Córdova International Airport (MDE), with 658 flights. Avianca led the route with 305 flights, followed by LATAM Airlines Colombia with 207 and Wingo with 63. Another 67 flights carried a JE flight-number designation, likely attributed to JetSmart.</p>
-<p>Seoul Incheon International Airport (ICN) –Tokyo Narita International Airport (NRT) took eighth place with 643 flights. Unlike Jeju–Gimpo, this is an international airport pair, connecting South Korea's principal international gateway with one of the major airports serving the Japanese capital. Jeju Air led the market with 111 flights, followed by Korean Air with 89, T'way Airlines with 69 and Eastar Jet with 56. The remaining traffic was spread across several operators, including Jin Air, Asiana Airlines, Air Seoul, ZIPAIR, Air Busan, Air Premia and Peach Aviation. Overall, 13 identifiable airline names appeared in the dataset, alongside other airlines and an unidentified flight-number designation.</p>
-<p>The United States ranked ninth, with Los Angeles International Airport (LAX) –San Francisco International Airport (SFO) recording 625 flights. United Airlines led with 161, followed by Alaska Airlines with 130 and Delta Air Lines with 90. SkyWest contributed 85 flights, while Southwest Airlines operated 70. Frontier Airlines, Horizon Air and American Airlines also appeared in the results, alongside ten other airlines. The airport pair is particularly interesting because it combines extensive competition with a mixture of mainline and regional operations.</p>
-<p>Cape Town International Airport (CPT) – Johannesburg OR Tambo International Airport (JNB) completed the top 10 with 601 flights. Safair was the largest operator, with 266 services, while South African Airways recorded 121 and Airlink contributed 97. LIFT, operated by Global Aviation Operations, added another 71 flights. CemAir accounted for 15, and Singapore Airlines appeared with 14 flights. A further 16 flights carried an unidentified FS designation and should not be assigned to a named airline without verification.</p>
-<p>The transpacific market is a very busy one!</p>
-<p>One of the most interesting findings is the difference between the first-ranked route and the rest of the table. Jeju–Gimpo recorded 1,444 flights, while Melbourne–Sydney, in second place, managed 914. The 530-flight gap is larger than the entire weekly total recorded on the tenth-ranked route. Even combining the fifth- and sixth-ranked routes would not quite close that difference. This shows that the busiest airport pair operates on a different scale from most of its closest competitors.</p>
-<p>The airline breakdown also reveals how different markets organize their domestic aviation. Jeju–Gimpo has a diverse collection of established and low-cost operators, with Jeju Air, Korean Air, Eastar Jet, T'way Airlines and Asiana Airlines all recording substantial activity. Melbourne–Sydney is dominated by Qantas and Virgin Australia, while Mumbai–Delhi is primarily a contest between IndiGo and Air India. In South Africa, Safair alone accounted for approximately 44% of the Cape Town–Johannesburg flights recorded during the week.</p>
-<p>However, the ranking has important limitations. Our tracker combines airplanes.live ADS-B information with the schedule records available to us, including flight numbers, airports, airline identities and departure and arrival times. We count flights by their planned origin and destination, while diversions remain associated with their original routes. We exclude turnbacks and count codeshares only once. The figures represent actual recorded take-offs rather than estimated capacity or theoretical scheduled frequencies.</p>
-<p>The busiest route in the world does not necessarily connect two international financial centers or carry the most recognizable airline brands. Jeju–Gimpo shows that a domestic market can generate extraordinary aviation activity when geography, passenger demand, and airline competition come together.</p>
-<p>The market also has a substantial tourism foundation. According to the Jeju Tourism Organization's 2025 visitor survey, domestic visitors stayed for an average of 3.75 days, while foreign visitors stayed for 4.79 days. The survey also recorded a 90.1% repeat-visit rate among domestic tourists, underlining the island's importance as a recurring travel destination rather than simply a one-time holiday location. These figures provide useful context for understanding the passenger market.</p>
-<p>For airlines, the next interesting question is whether the South Korean route will maintain such a substantial lead over its competitors in subsequent tracking periods. A single week provides a valuable snapshot, but seasonal tourism, airline scheduling decisions, and changes in domestic demand can all influence the ranking. If the route continues to record more than 1,400 weekly flights, it will remain a remarkable example of how busy a domestic aviation corridor can become.</p>
-<p>Found an error? Send it info@simpleflying.com so it can be corrected.</p>
-<p>We want to hear from you. Share your perspective in the comments below, and please keep the conversation respectful.</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://simpleflying.com/worlds-busiest-route-tracked-1444-flights/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10902">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Imax Promotes China CEO Daniel Manwaring to Managing Director, Asia-Pacific (EXCLUSIVE)", "image": ["https://variety.com/wp-content/uploads/2026/12/Daniel-Manwaring-Imax1.jpg?w=1000&h=563&crop=1"], "datePublished": "2026-12-08T00:00:00+00:00", "dateModified": "2026-12-08T00:00:00+00:00", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10902"}</script>
-    <h2>Imax Promotes China CEO Daniel Manwaring to Managing Director, Asia-Pacific (EXCLUSIVE)</h2>
-    <div class="article-meta">
-        📅 Dec 08, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://variety.com/2026/film/news/imax-china-ceo-daniel-manwaring-asia-pacific-md-1236967733/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://variety.com/wp-content/uploads/2026/12/Daniel-Manwaring-Imax1.jpg?w=1000&amp;h=563&amp;crop=1" alt="Imax Promotes China CEO Daniel Manwaring to Managing Director, Asia-Pacific (EXCLUSIVE)" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://variety.com/wp-content/uploads/2026/12/Daniel-Manwaring-Imax1.jpg?w=1000&h=563&crop=1" alt="Imax Promotes China CEO Daniel Manwaring to Managing Director, Asia-Pacific (EXCLUSIVE)" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Imax has promoted its China CEO Daniel Manwaring to managing director, Asia-Pacific.</p>
-<p>He takes charge of the company’s business across a broader swath of the region and keeps running its Chinese operation.</p>
-<p>His new territories are Southeast Asia, South Korea, Australia and New Zealand. There he will work on closer ties with filmmakers, studios and exhibitors and on building out Imax’s slate of local-language titles, with the aim of growing the company’s presence in those markets.
-
-	
-
-
-
-
-
-
-
-
-
-
-
-	
-	
-		
-					Related Stories		
-	
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	
-		
-					Taco Bell, Known for Commercials, Taps Kevin Hart For Its Own Sports Event</p>
-<p>On Imax China matters, Manwaring will still report to Imax CEO Rich Gelfond. For his Asia-Pacific role he will answer to Giovanni (Gio) Dolci, Imax’s chief operating officer.</p>
-<p>“Daniel has been a transformative leader for Imax China, where his business acumen, creative thinking in partnership and dealmaking, and abilities as a first-rate operator continue to unlock new opportunities for the company,” said Dolci. “We see tremendous potential to grow our business across Asia-Pacific, and Daniel brings the experience and leadership to turn that potential into success.”</p>
-<p>Manwaring became CEO of Imax China in January 2023. Since then he has signed large-scale deals with Hengdian Films and Ruyi Film, formerly Wanda Film, that considerably extend the company’s reach in China. He has also pushed for more Chinese titles on Imax screens, among them films shot on Imax-certified cameras. “Ne Zha 2” took $166.7 million in 2025 to become Imax’s highest-grossing release worldwide, and it helped the company to a record year in China.</p>
-<p>Manwaring said Imax had done well in China because it committed to the market on the ground and put work into its relationships there. He added that he was excited to bring that same focus to “markets throughout Asia-Pacific that hold so much untapped potential.”</p>
-<p>“I’m grateful to Rich and Gio for the opportunity, and look forward to working with our teams and partners to bring the Imax experience to more audiences across Asia-Pacific and help local filmmakers share their stories with the world,” he said.</p>
-<p>Under his watch, Imax China has expanded past feature films into concerts and live events. In 2024 it carried live sports and esports for the first time, showing the NBA Finals in Hong Kong and Taiwan and the “League of Legends” World Championship across mainland China. His most recent project is a tie-up with Goer Dynamics on an Imax entertainment system built into self-driving cars, which Imax bills as the first of its kind in the world.</p>
-<p>Manwaring spent close to a decade at Creative Artists Agency before he joined Imax. His last post there was head of the agency’s motion picture group in China, a role in which he repped leading Chinese filmmakers and ran CAA’s media finance business in the region. He has lived in China since 2006 and speaks Mandarin fluently. He graduated from the University of Florida with a dual degree covering finance and Chinese, and also studied Chinese at Tsinghua University.</p>
-<p>Imax has 1,887 systems in 91 countries and territories.</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://variety.com/2026/film/news/imax-china-ceo-daniel-manwaring-asia-pacific-md-1236967733/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-11037">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "On Its Current Trajectory, CoreWeave Can't Carry This Debt", "image": ["https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2213998103/image_2213998103.jpg?io=getty-c-og"], "datePublished": "2026-12-07T23:57:01.000Z", "dateModified": "2026-12-07T23:57:01.000Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-11037"}</script>
-    <h2>On Its Current Trajectory, CoreWeave Can&#x27;t Carry This Debt</h2>
-    <div class="article-meta">
-        📅 Dec 07, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://seekingalpha.com/article/4975602-on-its-current-trajectory-coreweave-cant-carry-this-debt?source=feed_all_articles" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2213998103/image_2213998103.jpg?io=getty-c-og" alt="On Its Current Trajectory, CoreWeave Can&#x27;t Carry This Debt" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://static.seekingalpha.com/cdn/s3/uploads/getty_images/2213998103/image_2213998103.jpg?io=getty-c-og" alt="On Its Current Trajectory, CoreWeave Can't Carry This Debt" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>CoreWeave, Inc. (CRWV) is one of the most talked about names lately. Why? One reason could be the business, which is great on paper: Q3 had record revenue, growing 168% YoY, backlog reached $132.3 billion, and management raised</p>
-<p>Analystâs Disclosure: I/we have no stock, option or similar derivative position in any of the companies mentioned, and no plans to initiate any such positions within the next 72 hours. I wrote this article myself, and it expresses my own opinions. I am not receiving compensation for it (other than from Seeking Alpha). I have no business relationship with any company whose stock is mentioned in this article.</p>
-<p>Seeking Alpha's Disclosure: Past performance is no guarantee of future results. No recommendation or advice is being given as to whether any investment is suitable for a particular investor. Any views or opinions expressed above may not reflect those of Seeking Alpha as a whole. Seeking Alpha is not a licensed securities dealer, broker or US investment adviser or investment bank. Our analysts are third party authors that include both professional investors and individual investors who may not be licensed or certified by any institute or regulatory body.</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://seekingalpha.com/article/4975602-on-its-current-trajectory-coreweave-cant-carry-this-debt?source=feed_all_articles" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10933">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Cowboys vs. Seahawks live updates, inactives, where to watch: Seattle fighting for playoff spot, Dallas tries to rebound from crushing Thanksgiving Day loss", "image": ["https://s.yimg.com/lo/mysterio/api/be263aced581015c0f29f47bd0da58db8585448d89d1f2da6966a24e7c0fcb7c/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fd29szjachogqwa.cloudfront.net%2Fimages%2F2026-12%2Ff939e459-5ff1-4199-af89-d090ec0bcf51"], "datePublished": "2026-12-07T23:52:18", "dateModified": "2026-12-07T23:52:18", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10933"}</script>
-    <h2>Cowboys vs. Seahawks live updates, inactives, where to watch: Seattle fighting for playoff spot, Dallas tries to rebound from crushing Thanksgiving Day loss</h2>
-    <div class="article-meta">
-        📅 Dec 07, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://sports.yahoo.com/nfl/live/cowboys-seahawks-score-live-updates-week-13-monday-night-football-stats-highlights-where-to-watch-235218987.html" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://s.yimg.com/lo/mysterio/api/be263aced581015c0f29f47bd0da58db8585448d89d1f2da6966a24e7c0fcb7c/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fd29szjachogqwa.cloudfront.net%2Fimages%2F2026-12%2Ff939e459-5ff1-4199-af89-d090ec0bcf51" alt="Cowboys vs. Seahawks live updates, inactives, where to watch: Seattle fighting for playoff spot, Dallas tries to rebound from crushing Thanksgiving Day loss" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://s.yimg.com/lo/mysterio/api/be263aced581015c0f29f47bd0da58db8585448d89d1f2da6966a24e7c0fcb7c/lightyear_networkapi/resizefill_w1200_h675%3Bquality_80%3Bformat_webp/https%3A%2F%2Fd29szjachogqwa.cloudfront.net%2Fimages%2F2026-12%2Ff939e459-5ff1-4199-af89-d090ec0bcf51" alt="Cowboys vs. Seahawks live updates, inactives, where to watch: Seattle fighting for playoff spot, Dallas tries to rebound from crushing Thanksgiving Day loss" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>Based on name value, the Dallas Cowboys versus the Seattle Seahawks should be an appealing "Monday Night Football" matchup. Yet going into Week 13, both teams have disappointed and currently find themselves out of the NFC playoff race. Kickoff is set for 8:15 p.m. ET at Lumen Field in Seattle, and the game will air on ABC and ESPN.</p>
-<p>The Seahawks are still in the hunt at 6-5, but need a win to keep pace with the Los Angeles Rams and Green Bay Packers for the NFC's third wild-card playoff spot. Seattle's top-ranked defense gives them a chance in any game, but the offense is struggling.</p>
-<p>Fantasy football just got a second season: Join or start a Yahoo Fantasy Playoff League</p>
-<p>This past week, head coach Mike Macdonald said the offense needed to perform better. But Sam Darnold remains the starter at quarterback. The Seahawks' running game will be missing a key piece with Jadarian Price suffering a season-ending torn ACL in practice.</p>
-<p>Yet Seattle could have some success against a Cowboys defense that ranks last in the NFC, allowing 388 yards per game. Dallas has lost its past two games, including a stunning 39-38 loss on Thanksgiving Day in which the Cowboys blew a 21-point lead.</p>
-<p>Follow along with Yahoo Sports for live updates, highlights and more as the Cowboys and Seahawks close out Week 13 on "Monday Night Football."</p>
-<p>Like everyone else who has tried to go against Jaxon Smith-Njigba, on the field and in the betting market, we've failed in the past when hoping that JSN would be contained by better defenses than Dallas. However, a receiving yards line of 113.5 is just too high to pass up trying it one more time. Yes, even against the Cowboys' unit.</p>
-<p>This is a historically high betting line for a receiver, and where the Cowboys defense usually fails is against the rush (dead-last in EPA/Play on opponent run plays), and when a quarterback escapes the pocket — buying time for a coverage breakdown like we saw against the Eagles on Thanksgiving.</p>
-<p>With Sam Darnold's limited mobility due to lingering core injury issues, he hasn't been able to create big plays off schedule. Unlike some of JSN's biggest games this season, when Drew Lock created time and space for him against the Raiders.</p>
-<p>Read more from our Week 13 MNF betting preview.</p>
-<p>Born in Nacogdoches, Seahawks receiver Jaxon Smith-Njigba wore a Rockwall High School jacket — his alma mater — and a cowboy head ahead of the matchup.</p>
-<p>With less than 90 minutes until kickoff, the Dallas Cowboys and Seattle Seahawks have each announced their gameday inactives for "Monday Night Football." Here's a look:</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://sports.yahoo.com/nfl/live/cowboys-seahawks-score-live-updates-week-13-monday-night-football-stats-highlights-where-to-watch-235218987.html" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
-                        &rarr; Baca artikel asli
-                    </a>
-                </p>
-            </div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            
-        
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-    </div>
-</article>
-<article class="article-card" id="artikel-10963">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Billy Bob Thornton’s Historical Series Is Officially Removed From the Streaming Top 300", "image": ["https://static0.colliderimages.com/wordpress/wp-content/uploads/2026/02/goliath-billy-bob-thornton.jpg?w=1600&h=900&fit=crop"], "datePublished": "2026-12-07T23:45:12Z", "dateModified": "2026-12-07T23:45:12Z", "mainEntityOfPage": "https://railfansday.github.io/berita1jam/business.html#artikel-10963"}</script>
-    <h2>Billy Bob Thornton’s Historical Series Is Officially Removed From the Streaming Top 300</h2>
-    <div class="article-meta">
-        📅 Dec 07, 2026 &nbsp;|&nbsp; Category: <strong>Business</strong> &nbsp;|&nbsp; 
-        <a href="https://collider.com/landman-billy-bob-thornton-the-mayflower-streaming-chart-decline/" target="_blank" rel="nofollow">Read Source &rarr;</a>
-    </div>
-    <div class="article-body">
-        <img src="https://static0.colliderimages.com/wordpress/wp-content/uploads/2026/02/goliath-billy-bob-thornton.jpg?w=1600&amp;h=900&amp;fit=crop" alt="Billy Bob Thornton’s Historical Series Is Officially Removed From the Streaming Top 300" loading="lazy">
-        
-            <div style="text-align:center; margin-bottom:20px;"><img src="https://static0.colliderimages.com/wordpress/wp-content/uploads/2026/02/goliath-billy-bob-thornton.jpg?w=1600&h=900&fit=crop" alt="Billy Bob Thornton’s Historical Series Is Officially Removed From the Streaming Top 300" style="max-width:100%; height:auto; border-radius:8px;" loading="lazy"></div>
-            
-<div style="text-align:center; margin:20px 0;">
-    <script type="text/javascript">
-        atOptions = {'key' : 'f9e40eb3b3cd05f1038aac7b36b33ad2','format' : 'iframe','height' : 90,'width' : 728,'params' : {}};
-    </script>
-    <script type="text/javascript" src="https://upholdbrilliancerecast.com/f9e40eb3b3cd05f1038aac7b36b33ad2/invoke.js"></script>
-</div>
-
-            <div class="article-body" style="font-size: 16px; line-height: 1.8; color: #333;">
-                <p>There probably isn't a better time of year to release a documentary about the Mayflower than the week of Thanksgiving, although you'd imagine the people at Fox Nation were also hoping to capitalize on the fact that we didn't have any new episodes of Landman to watch this November. After all, much of what we've enjoyed about watching Billy Bob Thornton as Tommy Norris over the last two years has been listening to him explain things to us that we didn't necessarily know an awful lot about beforehand. Thornton's proven himself rather adept at making the oil business interesting to people who've never set foot in West Texas, and for a little while, he was doing much the same thing with 17th-century American history.</p>
-<p>Having premiered on Fox Nation on November 23, Billy Bob Thornton Presents: The Mayflower has now fallen out of the Top 300 on JustWatch's US daily television chart. The three-part docudrama was sitting in 316th place on December 6, having occupied 75th place just a week earlier, when it was actually ahead of Alan Ritchson's Reacher.</p>
-<p>Of course, there are only a little over two hours of Thornton's series to watch, and all three episodes were made available just before Thanksgiving. It's also worth remembering that JustWatch measures activity on its own platform rather than the number of people actually watching a series, with Fox Nation yet to disclose its viewing figures.</p>
-<p>The show that claimed the most of your answers is the world you were built for. If two tied, both are shown — you're complicated enough to straddle two Sheridan universes.</p>
-<p>You are a Dutton — or you might as well be. You understand that some things are worth protecting at any cost, and that the modern world's indifference to history, to land, to legacy, is not something you're willing to accept quietly. You lead from the front, you carry your family's weight without complaint, and when someone threatens what's yours, you don't escalate — you finish it. You're not cruel. But you are absolute. In Yellowstone's world, that combination of ferocity and loyalty doesn't make you a villain. It makes you the only thing standing between everything that matters and everyone who wants to take it.</p>
-<p>You thrive in the chaos of high-stakes negotiation, where the money is enormous, the margins are thin, and the wrong word in the wrong room can cost everyone everything. You're a fixer — the person called when a situation is already on fire and needs someone with the nerve to walk into it. West Texas oil country rewards exactly what you are: sharp, adaptable, unsentimental, and absolutely clear-eyed about what people want and what they'll do to get it. You're not naive enough to think this world is fair. You're smart enough to be the one deciding who it's fair to.</p>
-<p>You are a Dwight Manfredi — someone who has served their time, paid their dues, and arrived somewhere unexpected with nothing but their reputation and their wits. You adapt without losing yourself. You build loyalty through respect rather than fear, though you're not above reminding people that the two aren't mutually exclusive. Tulsa King is for people who are still standing when everyone assumed they'd be finished — who find, in an unfamiliar place, that they're more capable than the world gave them credit for. You don't need a throne. You build one, wherever you happen to land.</p>
-<p>You carry the weight of a system that is broken by design, and you do it anyway — because someone has to, and because you're the only one positioned to do it without the whole thing collapsing. Mike McLusky's world is for people who are comfortable operating where there are no good options, only less catastrophic ones. You speak every language: law enforcement, criminal, political, human. That fluency makes you invaluable and it makes you a target. You've made your peace with both. Mayor of Kingstown belongs to people who understand that keeping the peace is not the same as being at peace — and who do the job regardless.</p>
-<p>We're now more than a year removed from the premiere of the second season of Landman, and unfortunately, there's still quite a bit of filming to be done on the third. As Collider previously reported, production is set to pause for the remainder of 2026 before resuming in the new year.</p>
-<p>Among the new additions to the cast are Michael Kelly (Lioness) as William Crockett, the head of an enormous oil management firm, and Scott Speedman (Grey's Anatomy) in a guest role. Given that Tommy's now gone into business with his son and his father, it'll be fun to see what happens when he's dealing with somebody like Crockett without having to worry about answering to Monty or Cami.</p>
-<p>Billy Bob Thornton Presents: The Mayflower is streaming on Fox Nation, while both seasons of Landman are available on Paramount+.</p>
-<p>In the rugged terrain of West Texas, a team of landmen work to secure oil and gas leases, acting as intermediaries between landowners and energy corporations. The narrative centers on a driven landman whose ambitions in the energy sector lead him into complex negotiations and moral quandaries. The show explores the intense competition and the far-reaching consequences of the landmen's deals, highlighting the intersection of personal ambition and the broader effects on the community and the natural world.</p>
-<p>We want to hear from you. Share your perspective in the comments below, and please keep the conversation respectful.</p>
-                <p style="margin-top: 25px;">
-                    <a href="https://collider.com/landman-billy-bob-thornton-the-mayflower-streaming-chart-decline/" target="_blank" rel="nofollow noopener" style="color: #0d6efd; text-decoration: none; font-weight: bold;">
                         &rarr; Baca artikel asli
                     </a>
                 </p>
